@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signatur-Vorschau – Höhenpass</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #f3f3f3; color: #1a1a1a; }
+  header { background: #1a1a1a; color: #fff; padding: 14px 24px; font-size: 18px; font-weight: 600; }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 24px; max-width: 1200px; }
+  .box { background: #fff; border: 1px solid #e1e1e1; border-radius: 6px; padding: 16px; }
+  label { display: block; font-size: 12px; color: #555; margin: 10px 0 3px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+  .status { font-size: 13px; padding: 8px 10px; border-radius: 4px; background: #eef6ee; margin-bottom: 6px; }
+  .status.warn { background: #fdecea; }
+  .mail-kopf { font-size: 13px; color: #555; border-bottom: 1px solid #e1e1e1; padding-bottom: 8px; margin-bottom: 12px; }
+  .alt { color: #555; border-top: 1px solid #e1e1e1; margin-top: 18px; padding-top: 10px; font-size: 13px; }
+  h3 { margin: 0 0 6px; font-size: 15px; }
+</style>
+</head>
+<body>
+<header>Signatur-Vorschau</header>
+<main>
+  <section class="box">
+    <div id="aktivInfo" class="status">Lade config.json …</div>
+    <label for="nr">Welche Vorlage ansehen?</label>
+    <select id="nr"></select>
+    <h3 style="margin-top:18px">Beispiel-Mitarbeiter</h3>
+    <label>Anzeigename</label><input data-feld="displayName" value="Max Mustermann">
+    <label>Position</label><input data-feld="jobTitle" value="Projektleitung">
+    <label>Telefon</label><input data-feld="phone" value="+49 2622 123456">
+    <label>Handy</label><input data-feld="mobilePhone" value="+49 170 1234567">
+    <label>E-Mail</label><input data-feld="mail" value="max.mustermann@hoehenpass.de">
+  </section>
+  <section class="box">
+    <div class="mail-kopf">So sieht eine <b>Antwort</b> aus – die Signatur steht direkt unter der neuen Nachricht:</div>
+    <p>Hallo Frau Beispiel,<br>vielen Dank für Ihre Nachricht, ich melde mich morgen.</p>
+    <p>Viele Grüße</p>
+    <div id="signatur"></div>
+    <div class="alt">
+      <b>Von:</b> Erika Beispiel<br><b>Gesendet:</b> Montag<br><b>Betreff:</b> Anfrage<br><br>
+      Hallo, hier steht die ältere Mail aus dem Verlauf …
+    </div>
+  </section>
+</main>
+<script type="module">
+  import { fuelleVorlage } from "./kern.js";
+
+  const auswahl = document.getElementById("nr");
+  const frisch = (pfad) => fetch(`${pfad}?t=${Date.now()}`, { cache: "no-store" });
+
+  // Alle vorhandenen Vorlagen suchen (signatur1.html bis signatur30.html)
+  async function vorlagenFinden() {
+    const gefunden = [];
+    const tests = Array.from({ length: 30 }, (_, i) => i + 1).map(async (n) => {
+      const r = await frisch(`vorlagen/signatur${n}.html`).catch(() => null);
+      if (r && r.ok) gefunden.push(n);
+    });
+    await Promise.all(tests);
+    return gefunden.sort((a, b) => a - b);
+  }
+
+  function person() {
+    const p = {};
+    document.querySelectorAll("[data-feld]").forEach((el) => (p[el.dataset.feld] = el.value));
+    return p;
+  }
+
+  async function zeigen() {
+    const r = await frisch(`vorlagen/signatur${auswahl.value}.html`);
+    document.getElementById("signatur").innerHTML = r.ok
+      ? fuelleVorlage(await r.text(), person())
+      : `<p style="color:#b00">Vorlage ${auswahl.value} nicht gefunden.</p>`;
+  }
+
+  async function start() {
+    let aktiv = null;
+    const info = document.getElementById("aktivInfo");
+    try {
+      aktiv = Number((await (await frisch("config.json")).json()).aktiv);
+      info.textContent = aktiv ? `Gerade LIVE: Signatur ${aktiv}` : "Gerade LIVE: keine Signatur (aktiv: 0)";
+    } catch {
+      info.textContent = "config.json konnte nicht gelesen werden!";
+      info.classList.add("warn");
+    }
+    const liste = await vorlagenFinden();
+    auswahl.innerHTML = liste
+      .map((n) => `<option value="${n}" ${n === aktiv ? "selected" : ""}>Signatur ${n}${n === aktiv ? " (live)" : ""}</option>`)
+      .join("");
+    auswahl.onchange = zeigen;
+    document.querySelectorAll("[data-feld]").forEach((el) => (el.oninput = zeigen));
+    zeigen();
+  }
+  start();
+</script>
+</body>
+</html>

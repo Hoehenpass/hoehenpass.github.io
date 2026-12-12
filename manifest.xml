@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  manifest.xml – Der "Ausweis" des Add-ins.
+  Diese Datei lädst du im Microsoft 365 Admin Center hoch.
+  Darin steht nur: Wie heißt das Add-in, wo liegen seine Dateien,
+  und wann soll Outlook es starten (bei jeder neuen Mail / Antwort).
+  https://hoehenpass.github.io wird von bauen.ps1 automatisch ersetzt.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
+           xsi:type="MailApp">
+  <Id>fbb19ab7-cf99-4b8c-89d0-1fbf3b3497c6</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Höhenpass GmbH</ProviderName>
+  <DefaultLocale>de-DE</DefaultLocale>
+  <DisplayName DefaultValue="Höhenpass Signatur"/>
+  <Description DefaultValue="Setzt automatisch die aktuelle Höhenpass-Signatur in neue Mails und Antworten."/>
+  <IconUrl DefaultValue="https://hoehenpass.github.io/assets/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://hoehenpass.github.io/assets/icon-128.png"/>
+  <SupportUrl DefaultValue="https://www.hoehenpass.de"/>
+  <AppDomains>
+    <AppDomain>https://hoehenpass.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemRead">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="https://hoehenpass.github.io/commands.html"/>
+        <RequestedHeight>250</RequestedHeight>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadWriteItem</Permissions>
+  <Rule xsi:type="RuleCollection" Mode="Or">
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>
+  </Rule>
+  <DisableEntityHighlighting>false</DisableEntityHighlighting>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
+      <Requirements>
+        <bt:Sets DefaultMinVersion="1.10">
+          <bt:Set Name="Mailbox"/>
+        </bt:Sets>
+      </Requirements>
+      <Hosts>
+        <Host xsi:type="MailHost">
+          <!-- Neues Outlook / Web / Mac nutzen commands.html,
+               das klassische Outlook nutzt direkt launchevent.js -->
+          <Runtimes>
+            <Runtime resid="WebViewRuntime.Url">
+              <Override type="javascript" resid="JSRuntime.Url"/>
+            </Runtime>
+          </Runtimes>
+          <DesktopFormFactor>
+            <FunctionFile resid="Commands.Url"/>
+            <!-- WANN starten: bei neuer Mail, Antworten, Allen antworten, Weiterleiten -->
+            <ExtensionPoint xsi:type="LaunchEvent">
+              <LaunchEvents>
+                <LaunchEvent Type="OnNewMessageCompose" FunctionName="onNewMessageComposeHandler"/>
+              </LaunchEvents>
+              <SourceLocation resid="WebViewRuntime.Url"/>
+            </ExtensionPoint>
+          </DesktopFormFactor>
+        </Host>
+      </Hosts>
+      <Resources>
+        <bt:Images>
+          <bt:Image id="Icon.16x16" DefaultValue="https://hoehenpass.github.io/assets/icon-16.png"/>
+          <bt:Image id="Icon.32x32" DefaultValue="https://hoehenpass.github.io/assets/icon-32.png"/>
+          <bt:Image id="Icon.80x80" DefaultValue="https://hoehenpass.github.io/assets/icon-80.png"/>
+        </bt:Images>
+        <bt:Urls>
+          <bt:Url id="Commands.Url" DefaultValue="https://hoehenpass.github.io/commands.html"/>
+          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://hoehenpass.github.io/commands.html"/>
+          <bt:Url id="JSRuntime.Url" DefaultValue="https://hoehenpass.github.io/launchevent.js"/>
+        </bt:Urls>
+      </Resources>
+    </VersionOverrides>
+  </VersionOverrides>
+</OfficeApp>
