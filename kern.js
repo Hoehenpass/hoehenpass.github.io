@@ -34,12 +34,24 @@ export function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
+// Telefonnummer säubern: Leerzeichen und alte, von Hand eingetippte
+// Trennstriche "|" am Anfang/Ende entfernen (z.B. "0261 9534340 |").
+function saubereNummer(text) {
+  return String(text ?? "").replace(/^[\s|]+|[\s|]+$/g, "");
+}
+
+// Sonder-Platzhalter: %%PhoneSeparator%% wird nur dann zu " | ",
+// wenn Festnetz UND Handy vorhanden sind. Sonst bleibt er leer.
+const TRENNER = "&nbsp;|&nbsp;";
+
 // Ersetzt alle %%Platzhalter%% in der Vorlage durch die Daten der Person.
 // Unbekannte oder leere Platzhalter werden einfach leer gelassen.
 export function fuelleVorlage(vorlageHtml, person) {
+  const p = { ...person, phone: saubereNummer(person.phone), mobilePhone: saubereNummer(person.mobilePhone) };
   return vorlageHtml.replace(/%%(\w+)%%/g, (_ganz, name) => {
+    if (name === "PhoneSeparator") return p.phone && p.mobilePhone ? TRENNER : "";
     const feld = PLATZHALTER[name];
-    return feld ? escapeHtml(person[feld]) : "";
+    return feld ? escapeHtml(p[feld]) : "";
   });
 }
 
